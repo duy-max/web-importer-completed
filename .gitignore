@@ -1,0 +1,61 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+.venv/
+env/
+venv/
+
+# VSCode settings
+.vscode/
+
+# Pytest cache
+.pytest_cache/
+
+# IDE configs
+.idea/
+
+# Logs
+*.log
+
+# Coverage reports
+htmlcov/
+.coverage
+
+videos/
+
+reports/
+
+downloads/
+
+dist/
+
+distribution/
+
+
+test_runner_gui.py
+
+create_distribution.py
+
+build/
+
+WebImporterTestRunner.exe
+
+WebImporterTestRunner.spec
+
+build_gui_k6exe.py
+
+test_runner_gui_full_no_k6exe.py
+
+test_runner_gui_k6exe.py
+
+run_k6exe.py
+
+setup_embeded_dev.bat
+
+resources/
+
+

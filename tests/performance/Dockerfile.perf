@@ -1,0 +1,13 @@
+
+FROM grafana/k6:0.54.0
+
+WORKDIR /perf
+
+# Copy toàn bộ performance test files
+COPY . .
+
+# Expose port cho k6 web dashboard (nếu cần)
+EXPOSE 5665
+
+# Default command chạy main.js
+CMD ["run", "main.js"]

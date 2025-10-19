@@ -1,0 +1,122 @@
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_HOST: tcp://docker:2376
+  DOCKER_TLS_VERIFY: "1"
+  DOCKER_CERT_PATH: "/certs/client"
+  DOCKER_DRIVER: overlay2
+
+stages:
+  - build
+  - test
+
+# ==================== BUILD STAGE ====================
+
+build-ui:
+  stage: build
+  image: docker:26
+  services:
+    - name: docker:26-dind
+      command: ["--tls=true"]
+  before_script:
+    - echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+  script:
+    - docker pull duytruong911/web_importer:ui || true
+    - docker build \
+        --cache-from duytruong911/web_importer:ui \
+        -f Dockerfile.ui \
+        -t duytruong911/web_importer:ui .
+    - docker push duytruong911/web_importer:ui
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+build-perf:
+  stage: build
+  image: docker:26
+  services:
+    - name: docker:26-dind
+      command: ["--tls=true"]
+  before_script:
+    - echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+  script:
+    - docker pull duytruong911/web_importer:perf || true
+    - docker build \
+        --cache-from duytruong911/web_importer:perf \
+        -f tests/performance/Dockerfile.perf \
+        -t duytruong911/web_importer:perf \
+        tests/performance/
+    - docker push duytruong911/web_importer:perf
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ==================== TEST STAGE ====================
+
+test-ui:
+  stage: test
+  image: docker:26
+  services:
+    - name: docker:26-dind
+      command: ["--tls=true"]
+  needs: ["build-ui"]
+  script:
+    - echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+    - docker pull duytruong911/web_importer:ui
+
+    - set +e
+    - docker run --rm --network host \
+        -v $CI_PROJECT_DIR/reports:/app/reports \
+        -v $CI_PROJECT_DIR/videos:/app/videos \
+        --name ui-tests \
+        duytruong911/web_importer:ui \
+        python run.py --headless -i search_valid
+    - TEST_EXIT=$?
+    - set -e
+
+    - ls -R reports || true
+    - ls -R videos || true
+    - exit $TEST_EXIT
+
+  artifacts:
+    when: always
+    paths:
+      - reports/
+      - videos/
+    expire_in: 3 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+test-perf:
+  stage: test
+  image: docker:26
+  services:
+    - name: docker:26-dind
+      command: ["--tls=true"]
+  needs: ["build-perf"]
+  script:
+    - echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+    - docker pull duytruong911/web_importer:perf
+
+    - mkdir -p k6-reports
+
+    - set +e
+    # ✅ Redirect stdout + stderr vào file log
+    - docker run --rm --network host \
+        -v $CI_PROJECT_DIR/k6-reports:/perf/reports \
+        --name perf-tests \
+        duytruong911/web_importer:perf \
+        run main.js \
+        --out json=/perf/reports/summary.json \
+        --summary-export=/perf/reports/summary.json \
+        2>&1 | tee k6-reports/execution.log
+    - TEST_EXIT=${PIPESTATUS[0]}
+    - set -e
+
+    - ls -R k6-reports || true
+    - exit $TEST_EXIT
+
+  artifacts:
+    when: always
+    paths:
+      - k6-reports/
+    expire_in: 7 days
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'

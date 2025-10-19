@@ -1,0 +1,16 @@
+# Sử dụng image chính thức đã có sẵn Playwright + browsers
+FROM mcr.microsoft.com/playwright/python:v1.55.0-jammy
+
+WORKDIR /app
+
+# Copy requirements cho Docker (không chứa playwright)
+COPY requirements-docker.txt requirements.txt
+
+# Cài dependency từ requirements-docker.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy toàn bộ code
+COPY . .
+
+# Default CMD (tuỳ bạn, ở đây chạy pytest)
+# CMD ["pytest", "-q", "--disable-warnings", "--maxfail=1"]
