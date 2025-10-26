@@ -93,8 +93,8 @@ functionsToRun.forEach((f, index) => {
   
   options.scenarios[scenarioName] = {
     executor: 'shared-iterations',
-    vus: Number(__ENV.VUS || 5),
-    iterations: Number(__ENV.ITERATIONS || 5),
+    vus: Number(__ENV.VUS || 10),
+    iterations: Number(__ENV.ITERATIONS || 10),
     startTime: startTime,
     maxDuration: `${estimatedDuration + 10}s`, // ✅ Thêm buffer 10s
     exec: 'mainExecutor',
